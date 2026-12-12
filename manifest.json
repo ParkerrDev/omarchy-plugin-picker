@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.parkerrdev.plugins",
+  "name": "Plugins",
+  "author": "ParkerrDev",
+  "version": "1.0.0",
+  "description": "Search the Omarchy marketplace and install plugins from Super+Space. Run ./install.sh once to add the menu.",
+  "kinds": ["overlay"],
+  "entryPoints": {"overlay": "plugin/Picker.qml"}
+}
