@@ -94,8 +94,14 @@ def reload_desktop():
         )
 
 
-def listing(key):
-    rows, stale = catalog.load()
+def listing(key, *, require_current):
+    # A preview may use the browse cache. Applying a change must recheck
+    # eligibility even if the cached commit still matches the repository.
+    rows, stale = catalog.load(refresh=require_current)
+    if require_current and stale:
+        raise ValueError(
+            "Could not verify current marketplace eligibility. Retry online."
+        )
     item = next((row for row in rows if row["id"] == key), None)
     if (
         not item
@@ -111,7 +117,7 @@ def listing(key):
     return item, stale
 
 
-def plan(action, key):
+def plan(action, key, *, require_current=False):
     if action not in ACTIONS or not catalog.identifier(key) or key == SELF:
         raise ValueError("Choose one exact plugin ID other than the picker itself.")
     current = inventory().get(key)
@@ -136,7 +142,7 @@ def plan(action, key):
         if json.loads((target / "manifest.json").read_text()).get("id") != key:
             raise ValueError("Installed folder and manifest disagree.")
     if action in ("install", "update"):
-        row, stale = listing(key)
+        row, stale = listing(key, require_current=require_current)
         result.update(
             {k: row[k] for k in ("repo", "revision", "verified", "kind", "version")}
         )
@@ -226,7 +232,7 @@ def apply(action, key, repo="", revision="", progress=lambda step: None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError("Another plugin change is running.") from None
-        job = plan(action, key)
+        job = plan(action, key, require_current=True)
         before = job["before"]
         expected = action in ("install", "enable")
         if action in ("install", "update"):

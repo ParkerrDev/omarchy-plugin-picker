@@ -32,7 +32,18 @@ rows=[dict(row,preview="") for row in catalog.load()[0][:50]]
 (Path(sys.argv[1])/"grid").write_text("\n".join(row["id"] for row in rows))
 fixture=dict(rows[0],id="example.fixture",name="<b>Fixture</b>",repo="https://github.com/example/fixture",revision=sys.argv[2],kind="Overlay",preview="")
 (Path(sys.argv[1])/".cache/omarchy-plugins/index-v1.json").write_text(json.dumps([fixture]+rows))
+live = dict(fixture,sourceType="community",status="Available",installAvailable=True,
+            repositoryLayout="root-plugin",upstreamCheckStatus="passed",
+            upstreamObservedCommit=sys.argv[2],upstreamValidatedCommit=sys.argv[2])
+(Path(sys.argv[1])/"catalog.json").write_text(json.dumps({"plugins":[live]}))
 PY
+cat > "$d/bin/curl" <<'CURL'
+#!/bin/bash
+[[ ${!#} == https://plugins.omarchy.org/catalog.json ]] || exit 1
+touch "$HOME/fetched"
+cat "$HOME/catalog.json"
+CURL
+chmod +x "$d/bin/curl"
 qml="$PWD/plugin/Picker.qml"
 if [[ $# -gt 0 ]]; then qml=$1; fi
 cat > "$d/client" <<'CLIENT'
@@ -89,9 +100,11 @@ on_desk open install
 wait_for 'true|install|'
 agent-ws type "$desk" 'example.fixture'
 wait_for 'true|install|1|example.fixture'
+test ! -e "$d/fetched"
 agent-ws key "$desk" Return
 wait_for 'closed|2|'
 grep -Fq 'example.fixture' "$d/step"
+test -f "$d/fetched"
 test -f "$d/.config/omarchy/plugins/example.fixture/manifest.json"
 if grep -E 'ReferenceError|TypeError|Binding loop|Unable to assign|is not a function' "$d/log"; then exit 1; fi
 echo "Passed grid navigation, search, details, install, enable and reload on a nested desk."

@@ -171,6 +171,8 @@ class Market(unittest.TestCase):
 
 
 class Changes(unittest.TestCase):
+    load_catalog = staticmethod(catalog.load)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -189,8 +191,10 @@ class Changes(unittest.TestCase):
         self.enterContext(
             patch.object(manage, "inventory", side_effect=lambda: self.local.copy())
         )
-        self.enterContext(
-            patch.object(catalog, "load", side_effect=lambda: ([self.row], False))
+        self.load = self.enterContext(
+            patch.object(
+                catalog, "load", side_effect=lambda **kwargs: ([self.row], False)
+            )
         )
         self.enterContext(
             patch.dict(
@@ -277,6 +281,46 @@ class Changes(unittest.TestCase):
         saved = manage.apply("remove", KEY)
         self.assertEqual((Path(saved["backup"]) / "own").read_text(), "keep")
         self.assertFalse((manage.ROOT / KEY).exists())
+
+    def test_apply_requires_current_eligibility(self):
+        # Keep the repository and revision identical throughout. Only the
+        # upstream listing changes after a successful preview.
+        for action in ("install", "update"):
+            if action == "update":
+                manage.apply("install", KEY, URL, self.rev)
+                self.manifest["version"] = "1.1.0"
+                self.commit()
+            for change in ("offline", "malformed", "withdrawn", "disabled"):
+                with (
+                    self.subTest(action=action, change=change),
+                    patch.object(catalog, "load", self.load_catalog),
+                    patch.object(catalog, "download") as download,
+                    patch.object(manage, "deploy") as deploy,
+                ):
+                    cached = catalog.CACHE / "index-v1.json"
+                    catalog.save(cached, json.dumps([self.row]).encode())
+                    preview = manage.plan(action, KEY)
+                    download.assert_not_called()
+                    if change == "offline":
+                        download.side_effect = OSError("offline")
+                        os.utime(cached, (0, 0))
+                    elif change == "malformed":
+                        download.return_value = b"{}"
+                    else:
+                        live = [item(id="another.valid")]
+                        if change == "disabled":
+                            live.append(
+                                item(
+                                    upstreamObservedCommit=self.rev,
+                                    upstreamValidatedCommit=self.rev,
+                                    installAvailable=False,
+                                )
+                            )
+                        download.return_value = json.dumps({"plugins": live}).encode()
+                    with self.assertRaisesRegex(ValueError, "eligibility|compatible"):
+                        manage.apply(action, KEY, preview["repo"], preview["revision"])
+                    download.assert_called_once_with("catalog.json", catalog.LIMIT)
+                    deploy.assert_not_called()
 
     def test_wrong_manifest(self):
         self.manifest["id"] = "someone.else"
