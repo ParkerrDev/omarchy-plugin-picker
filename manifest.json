@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "io.github.parkerrdev.plugins",
-  "name": "Plugins",
+  "name": "Plugin Picker",
+  "license": "MIT",
   "author": "ParkerrDev",
   "version": "1.0.0",
   "description": "Search the Omarchy marketplace and install plugins from Super+Space. Run ./install.sh once to add the menu.",

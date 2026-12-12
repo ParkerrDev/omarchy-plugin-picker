@@ -28,7 +28,8 @@ import json,sys
 from pathlib import Path
 sys.path.insert(0,"plugin")
 import catalog
-rows=catalog.load()[0]
+rows=[dict(row,preview="") for row in catalog.load()[0][:50]]
+(Path(sys.argv[1])/"grid").write_text("\n".join(row["id"] for row in rows))
 fixture=dict(rows[0],id="example.fixture",name="<b>Fixture</b>",repo="https://github.com/example/fixture",revision=sys.argv[2],kind="Overlay",preview="")
 (Path(sys.argv[1])/".cache/omarchy-plugins/index-v1.json").write_text(json.dumps([fixture]+rows))
 PY
@@ -66,6 +67,15 @@ if [[ -n ${PICKER_DEBUG:-} ]]; then
   for _ in {1..360}; do [[ ! -e "$PICKER_DEBUG" ]] && break; sleep 1; done
   exit 0
 fi
+mapfile -t grid < "$d/grid"
+agent-ws key "$desk" Right
+wait_for "true|browse|51|${grid[0]}|"
+agent-ws key "$desk" Down
+wait_for "true|browse|51|${grid[3]}|"
+agent-ws key "$desk" Left
+wait_for "true|browse|51|${grid[2]}|"
+agent-ws key "$desk" Up
+wait_for "true|browse|51|example.fixture|"
 agent-ws type "$desk" 'example.fixture'
 wait_for 'true|browse|1|example.fixture'
 agent-ws key "$desk" Tab
@@ -84,4 +94,4 @@ wait_for 'closed|2|'
 grep -Fq 'example.fixture' "$d/step"
 test -f "$d/.config/omarchy/plugins/example.fixture/manifest.json"
 if grep -E 'ReferenceError|TypeError|Binding loop|Unable to assign|is not a function' "$d/log"; then exit 1; fi
-echo "Passed search, details, install, enable and reload on a nested desk."
+echo "Passed grid navigation, search, details, install, enable and reload on a nested desk."

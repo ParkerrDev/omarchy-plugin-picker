@@ -1,14 +1,28 @@
-# Omarchy Plugins
+# Plugin Picker
+
+[![Plugin Picker for Omarchy with six marketplace cards, screenshots and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+
+[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4) · [Install](#install-on-omarchy) · [Use with agents](#agents)
 
 Press **Super+Space** and type **browse plugins** or **install plugins**. Both actions also live in **Plugins**, alongside Omarchy’s existing controls.
 
-**Browse** includes the whole [Omarchy marketplace](https://plugins.omarchy.org/). **Install** shows eligible plugins you do not have yet. Type a name, author, tag or description. Use the arrow keys to move through results. Click a name or press **Tab** for a screenshot when available, the source repository and setup notes. **Esc** returns to results, clears a search or closes the picker. **Ctrl+R** refreshes the catalog.
+**Browse** includes the whole [Omarchy marketplace](https://plugins.omarchy.org/). **Install** shows eligible plugins you do not have yet. Type a name, author, tag or description. Use the four arrow keys to move between cards and **Page Up** or **Page Down** to scroll. Each card shows the publisher and the plugin’s own preview. Entries without artwork get a monogram. Click the image or press **Tab** for details, the source repository and setup notes. **Esc** returns to results, clears a search or closes the picker. **Ctrl+R** refreshes the catalog.
 
 **Click Install or press Enter to install and enable the selection.** A bar replaces your current bar. Plugins run as your user, with access to your files and desktop. Only choose publishers you trust. The verification label reflects the marketplace’s review of that revision. It cannot guarantee safety.
 
-## Setup
+## Install on Omarchy
 
-Use a running Omarchy 4.6 desktop with Python 3.12 or newer, Git, curl and notify-send. From this checkout run `./install.sh`. Setup adds a user overlay and a marked block in the menu extension. It backs up the menu before editing and preserves the original shortcut. Repeat setup after pulling new code.
+Use a running Omarchy 4.6 desktop with Quickshell, Python 3.12 or newer, Git, curl and notify-send. Review the code before installing. If you already added the plugin from the marketplace, skip the first command.
+
+```sh
+omarchy plugin add https://github.com/ParkerrDev/omarchy-plugins.git
+cd ~/.config/omarchy/plugins/io.github.parkerrdev.plugins
+./install.sh
+```
+
+**Run the setup script once** to enable the overlay and add the menu entries. It backs up the menu before editing, preserves the existing shortcut and only manages its own block. If you maintain a separate Git checkout, run `./install.sh` there instead. Use one method at a time and repeat setup after an update.
+
+## Agents
 
 For agent support install uv and run `./install.sh --agents` instead. It adds the **omarchy-plugins** skill and a private Python environment. To register the stdio server in Codex, run
 
@@ -22,7 +36,7 @@ Other MCP clients can use the same command after the separator. Start a new agen
 
 ## How it works
 
-The picker fetches [catalog.json](https://plugins.omarchy.org/catalog.json) on demand and caches a compact copy for six hours. A failed refresh can use the last good copy. Searches stay local. Details fetch thumbnails from the same site. The list puts installable entries first, then prioritizes reviewed revisions and GitHub stars. An exact name or ID takes priority when searching.
+The picker fetches [catalog.json](https://plugins.omarchy.org/catalog.json) on demand and caches a compact copy for six hours. A failed refresh can use the last good copy. Searches stay local. The grid fetches WebP thumbnails for visible cards and the next row from the same site, with up to four requests at once. It caches up to 160 previews and refreshes them after a day. The list puts installable entries first, then prioritizes reviewed revisions and GitHub stars. An exact name or ID takes priority when searching.
 
 Install checks the listing, stages a GitHub checkout, compares HEAD with the marketplace’s validated revision, checks the manifest ID and runs Omarchy validation before activation. Manual setup, unavailable and incompatible projects stay in Browse. The picker never executes the catalog’s command strings or runs project setup scripts. A revision mismatch calls for a refresh. Updates require a clean checkout with the matching origin and fast-forward history.
 
@@ -30,6 +44,11 @@ Changes reload Hyprland, check for configuration errors and reload shell setting
 
 ## Removal and tests
 
-Run `./install.sh --remove` from this checkout to disable the picker and remove its managed files. If registered, run `codex mcp remove omarchy-plugins`. A marketplace checkout, the cached index, menu backups and the private Python environment remain on disk.
+Run `./install.sh --remove` from this checkout to disable the picker and remove its managed files. If registered, run `codex mcp remove omarchy-plugins`. For a marketplace checkout, then run `omarchy plugin remove io.github.parkerrdev.plugins` from outside the plugin directory. The cache, menu backups and optional Python environment remain on disk.
 
 Run `./check.sh` with uv, Node.js, ShellCheck and Omarchy. `./check.sh --desktop` also runs a read-only MCP test and a picker install against a disposable fixture in an isolated agent-ws desktop.
+
+
+## License and credits
+
+[MIT](LICENSE). The demo installs [Binary Clock by Vegard Andersen](https://github.com/WarmTies/omarchy-binary-clock) on an isolated desktop using a custom Omarchy theme. The picker follows your own theme. Marketplace previews belong to their respective creators.

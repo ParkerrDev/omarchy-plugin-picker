@@ -128,6 +128,7 @@ def install(remove=False, agents=False):
             HERE / "manifest.json",
             *(HERE / "plugin").glob("*.py"),
             HERE / "plugin/Picker.qml",
+            HERE / "plugin/mark.svg",
             *(HERE / "plugin/i18n").glob("*.json"),
         ]:
             files[PLUGIN / src.relative_to(HERE)] = src

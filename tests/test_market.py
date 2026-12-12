@@ -93,6 +93,28 @@ class Market(unittest.TestCase):
             self.assertEqual(catalog.load(), (good, False))
             self.assertEqual(fetch.call_count, 2)
 
+    def test_grid_art(self):
+        path = "assets/img/plugins/clock-card.webp"
+        data = b"RIFF" + bytes(4) + b"WEBP" + b"body"
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(catalog, "CACHE", Path(tmp)),
+            patch.object(catalog, "download", return_value=data) as fetch,
+        ):
+            for bad in ["", "../escape.webp", "https://example.com/demo.webp", None]:
+                self.assertEqual(catalog.preview(bad), "")
+            self.assertEqual(catalog.preview(path, cached_only=True), "")
+            fetch.assert_not_called()
+            image = catalog.preview(path)
+            self.assertTrue(image.startswith(Path(tmp).as_uri() + "/images/"))
+            self.assertEqual(catalog.preview(path, cached_only=True), image)
+            self.assertEqual(catalog.preview(path), image)
+            fetch.assert_called_once()
+            os.utime(next(Path(tmp).glob("images/*.webp")), (0, 0))
+            fetch.return_value = b"<html>"
+            self.assertEqual(catalog.preview(path), image)
+            self.assertEqual(catalog.preview("assets/img/plugins/invalid.webp"), "")
+
     def test_merge(self):
         for raw in [
             "{}\n",
@@ -128,6 +150,7 @@ class Market(unittest.TestCase):
                 integrate.install(agents=True)
                 integrate.install(agents=True)
                 self.assertTrue((home / "skills/SKILL.md").exists())
+                self.assertTrue((integrate.PLUGIN / "plugin/mark.svg").is_file())
                 integrate.install(remove=True)
                 self.assertFalse((home / "skills/SKILL.md").exists())
                 self.assertEqual(menu.read_bytes(), original)

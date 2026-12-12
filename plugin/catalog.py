@@ -1,5 +1,6 @@
 """Public marketplace data. No install commands or HTML enter the picker."""
 
+import contextlib
 import hashlib
 import json
 import os
@@ -47,7 +48,7 @@ def download(path, limit):
             "--compressed",
             "--silent",
             "--max-time",
-            "18",
+            "18" if path == "catalog.json" else "6",
             "--max-filesize",
             str(limit),
             "--proto",
@@ -69,18 +70,32 @@ def save(path, data):
     Path(f.name).replace(path)
 
 
-def preview(path):
-    if not THUMB.fullmatch(path) or ".." in path:
+def preview(path, *, cached_only=False):
+    if not isinstance(path, str) or not THUMB.fullmatch(path) or ".." in path:
         return ""
     target = CACHE / "images" / (hashlib.sha256(path.encode()).hexdigest() + ".webp")
-    if not target.exists():
+    try:
+        if time.time() - target.stat().st_mtime < 86400:
+            return target.as_uri()
+    except FileNotFoundError:
+        pass
+    if cached_only:
+        return ""
+    try:
         data = download(path, 2 * 1024 * 1024)
         if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise ValueError("Preview unavailable")
         save(target, data)
-        files = sorted(target.parent.glob("*.webp"), key=lambda p: p.stat().st_mtime)
-        for old in files[:-80]:
-            old.unlink(missing_ok=True)
+        # Parallel downloads can trim the same cache.
+        with contextlib.suppress(FileNotFoundError):
+            files = sorted(
+                target.parent.glob("*.webp"), key=lambda p: p.stat().st_mtime
+            )
+            for old in files[:-160]:
+                old.unlink(missing_ok=True)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        if not target.is_file():
+            return ""
     return target.as_uri()
 
 

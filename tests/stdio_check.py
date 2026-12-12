@@ -1,6 +1,7 @@
 """Read-only wire test against the running Omarchy shell, including an install preview."""
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -14,7 +15,13 @@ async def main():
         if len(sys.argv) > 1
         else Path(__file__).resolve().parents[1] / "plugin/server.py"
     )
-    server = StdioServerParameters(command=sys.executable, args=["-B", str(script)])
+    # Keep this read-only test on the invoking desktop even with other sessions.
+    keys = ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "XDG_RUNTIME_DIR")
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=["-B", str(script)],
+        env={key: os.environ[key] for key in keys if key in os.environ},
+    )
     async with (
         stdio_client(server) as (read, write),
         ClientSession(read, write) as client,
