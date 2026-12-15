@@ -1,12 +1,18 @@
 # Plugin Picker
 
-[![Plugin Picker for Omarchy with six marketplace cards, screenshots and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+Find an Omarchy plugin by name, preview it, and install it from the keyboard. The demo adds Binary Clock to the bar.
+
+[![A search for Binary Clock ends with the new clock running on the bar](docs/demo.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
 
 [Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4) · [Install](#install-on-omarchy) · [Use with agents](#agents)
 
 Press **Super+Space** and type **browse plugins** or **install plugins**. Both actions also live in **Plugins**, alongside Omarchy’s existing controls.
 
-**Browse** includes the whole [Omarchy marketplace](https://plugins.omarchy.org/). **Install** shows eligible plugins you do not have yet. Type a name, author, tag or description. Use the four arrow keys to move between cards and **Page Up** or **Page Down** to scroll. Each card shows the publisher and the plugin’s own preview. Entries without artwork get a monogram. Click the image or press **Tab** for details, the source repository and setup notes. **Esc** returns to results, clears a search or closes the picker. **Ctrl+R** refreshes the catalog.
+**Browse** searches the whole [Omarchy marketplace](https://plugins.omarchy.org/). **Install** shows eligible plugins you do not have yet. Search by name, author, tag or description.
+
+Use the four arrow keys to move between cards and **Page Up** or **Page Down** to scroll. Each card shows the publisher and the plugin’s own preview. Entries without artwork get a monogram.
+
+Click the image or press **Tab** for details, the source repository and setup notes. **Esc** returns to results, clears a search or closes the picker. **Ctrl+R** refreshes the catalog.
 
 **Click Install or press Enter to install and enable the selection.** A bar replaces your current bar. Plugins run as your user, with access to your files and desktop. Only choose publishers you trust. The verification label reflects the marketplace’s review of that revision. It cannot guarantee safety.
 
@@ -47,7 +53,6 @@ Changes reload Hyprland, check for configuration errors and reload shell setting
 Run `./install.sh --remove` from this checkout to disable the picker and remove its managed files. If registered, run `codex mcp remove omarchy-plugins`. For a marketplace checkout, then run `omarchy plugin remove io.github.parkerrdev.plugins` from outside the plugin directory. The cache, menu backups and optional Python environment remain on disk.
 
 Run `./check.sh` with uv, Node.js, ShellCheck and Omarchy. `./check.sh --desktop` also runs a read-only MCP test and a picker install against a disposable fixture in an isolated agent-ws desktop.
-
 
 ## License and credits
 
