@@ -17,7 +17,7 @@ Browse, preview and install Omarchy plugins from the keyboard.
 <details>
 <summary><b>Search and keyboard controls</b></summary>
 
-Press **Super+Space** and type **browse plugins** or **install plugins**. Both actions also live in **Plugins**, alongside Omarchy’s existing controls.
+Click the puzzle piece in your bar to browse. Right-click it to see plugins you can install. With the optional menu integration, press **Super+Space** and type **browse plugins** or **install plugins**.
 
 **Browse** searches the whole [Omarchy marketplace](https://plugins.omarchy.org/). **Install** shows eligible plugins you do not have yet. Search by name, author, tag or description.
 
@@ -32,15 +32,27 @@ Click the image or press **Tab** for details, the source repository and setup no
 <details>
 <summary><a name="install-on-omarchy"></a><b>Install on Omarchy</b></summary>
 
-Use a running Omarchy 4.6 desktop with Quickshell, Python 3.12 or newer, Git, curl and notify-send. Review the code before installing. If you already added the plugin from the marketplace, skip the first command.
+On Omarchy 4.6, install from the marketplace or run
 
 ```sh
-omarchy plugin add https://github.com/ParkerrDev/omarchy-plugins.git
+omarchy plugin add https://github.com/ParkerrDev/omarchy-plugins.git --enable
+```
+
+Click the puzzle piece in the bar. The picker uses Quickshell, Python 3.12 or newer, Git, curl and notify-send. It works without changes to your menu. For a keyboard shortcut or a bar without the button, use either command directly.
+
+```sh
+omarchy-shell shell summon io.github.parkerrdev.plugins '{"mode":"browse"}'
+omarchy-shell shell summon io.github.parkerrdev.plugins '{"mode":"install"}'
+```
+
+**Optional Super+Space entries** can be added from the installed checkout.
+
+```sh
 cd ~/.config/omarchy/plugins/io.github.parkerrdev.plugins
 ./install.sh
 ```
 
-**Run the setup script once** to enable the overlay and add the menu entries. It backs up the menu before editing, preserves the existing shortcut and only manages its own block. If you maintain a separate Git checkout, run `./install.sh` there instead. Use one method at a time and repeat setup after an update.
+This backs up the menu and manages only its own entries. If you already manage a standalone checkout, run the script there instead.
 
 </details>
 
@@ -73,7 +85,7 @@ Changes reload Hyprland, check for configuration errors and reload shell setting
 <details>
 <summary><a name="removal-and-tests"></a><b>Removal and tests</b></summary>
 
-Run `./install.sh --remove` from this checkout to disable the picker and remove its managed files. If registered, run `codex mcp remove omarchy-plugins`. For a marketplace checkout, then run `omarchy plugin remove io.github.parkerrdev.plugins` from outside the plugin directory. The cache, menu backups and optional Python environment remain on disk.
+If you added menu or agent integration, first run `./install.sh --remove` from that checkout. If registered, run `codex mcp remove omarchy-plugins`. For the standard installation, run `omarchy plugin remove io.github.parkerrdev.plugins` from outside the plugin directory. The cache, menu backups and optional Python environment remain on disk.
 
 Run `./check.sh` with uv, Node.js, ShellCheck and Omarchy. `./check.sh --desktop` also runs a read-only MCP test and a picker install against a disposable fixture in an isolated agent-ws desktop.
 

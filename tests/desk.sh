@@ -19,6 +19,7 @@ ln -s /usr/bin/true "$d/bin/notify-send"
 git init -q -b master "$d/fixture"
 sed 's/io.github.parkerrdev.plugins/example.fixture/g' manifest.json > "$d/fixture/manifest.json"
 mkdir "$d/fixture/plugin"
+cp plugin/Launcher.qml "$d/fixture/plugin/"
 echo -e 'import QtQuick\nItem {}' > "$d/fixture/plugin/Picker.qml"
 git -C "$d/fixture" add .
 git -C "$d/fixture" -c user.name=ParkerrDev -c user.email=114211845+ParkerrDev@users.noreply.github.com commit -qm "test plugin"

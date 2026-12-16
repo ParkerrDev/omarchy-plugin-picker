@@ -181,7 +181,9 @@ class Changes(unittest.TestCase):
         self.repo.mkdir()
         self.git("init", "-q", "-b", "master")
         self.manifest = json.loads((ROOT / "manifest.json").read_text())
-        self.manifest.update(id=KEY, entryPoints={"overlay": "Demo.qml"})
+        self.manifest.update(
+            id=KEY, kinds=["overlay"], entryPoints={"overlay": "Demo.qml"}
+        )
         (self.repo / "Demo.qml").write_text("import QtQuick\nItem {}\n")
         self.commit()
         self.local = {}

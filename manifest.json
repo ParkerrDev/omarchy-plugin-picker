@@ -4,8 +4,21 @@
   "name": "Plugin Picker",
   "license": "MIT",
   "author": "ParkerrDev",
-  "version": "1.0.0",
-  "description": "Search the Omarchy marketplace and install plugins from Super+Space. Run ./install.sh once to add the menu.",
-  "kinds": ["overlay"],
-  "entryPoints": {"overlay": "plugin/Picker.qml"}
+  "version": "1.0.1",
+  "description": "Browse and install Omarchy plugins from the bar. Right-click to see available installs.",
+  "kinds": [
+    "overlay",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "overlay": "plugin/Picker.qml",
+    "barWidget": "plugin/Launcher.qml"
+  },
+  "barWidget": {
+    "displayName": "Plugin Picker",
+    "description": "Browse and install Omarchy plugins from the bar. Right-click to see available installs.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
 }
