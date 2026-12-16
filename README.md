@@ -1,10 +1,24 @@
 # Plugin Picker
 
-Find an Omarchy plugin by name, preview it, and install it from the keyboard. The demo adds Binary Clock to the bar.
+Browse, preview and install Omarchy plugins from the keyboard.
 
-[![A search for Binary Clock ends with the new clock running on the bar](docs/demo.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
 
-[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4) · [Install](#install-on-omarchy) · [Use with agents](#agents)
+[![Plugin Picker for Omarchy with six marketplace cards, screenshots and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+
+<details>
+<summary><b>Browse the marketplace</b></summary>
+
+<p align="center">
+  <a href="https://plugins.omarchy.org/">
+    <img src="https://api.microlink.io?url=https://plugins.omarchy.org/&amp;screenshot=true&amp;fullpage=true&amp;crop=center&amp;embed=screenshot.url" alt="Omarchy plugin marketplace" width="100%">
+  </a>
+</p>
+
+</details>
+
+<details>
+<summary><b>Search and keyboard controls</b></summary>
 
 Press **Super+Space** and type **browse plugins** or **install plugins**. Both actions also live in **Plugins**, alongside Omarchy’s existing controls.
 
@@ -16,7 +30,10 @@ Click the image or press **Tab** for details, the source repository and setup no
 
 **Click Install or press Enter to install and enable the selection.** A bar replaces your current bar. Plugins run as your user, with access to your files and desktop. Only choose publishers you trust. The verification label reflects the marketplace’s review of that revision. It cannot guarantee safety.
 
-## Install on Omarchy
+</details>
+
+<details>
+<summary><a name="install-on-omarchy"></a><b>Install on Omarchy</b></summary>
 
 Use a running Omarchy 4.6 desktop with Quickshell, Python 3.12 or newer, Git, curl and notify-send. Review the code before installing. If you already added the plugin from the marketplace, skip the first command.
 
@@ -28,7 +45,10 @@ cd ~/.config/omarchy/plugins/io.github.parkerrdev.plugins
 
 **Run the setup script once** to enable the overlay and add the menu entries. It backs up the menu before editing, preserves the existing shortcut and only manages its own block. If you maintain a separate Git checkout, run `./install.sh` there instead. Use one method at a time and repeat setup after an update.
 
-## Agents
+</details>
+
+<details>
+<summary><a name="agents"></a><b>Agents</b></summary>
 
 For agent support install uv and run `./install.sh --agents` instead. It adds the **omarchy-plugins** skill and a private Python environment. To register the stdio server in Codex, run
 
@@ -40,7 +60,10 @@ codex mcp add omarchy-plugins -- \
 
 Other MCP clients can use the same command after the separator. Start a new agent session to pick up the registration. `browse` supports marketplace, installable and installed results. `manage_plugin` previews an exact ID by default. Applying an install or update requires the repository and commit from that preview. Enable, disable and remove are available for installed plugins. Removal moves a user directory into `~/.config/omarchy/plugin-backups` and returns the path. For recovery, move it back to its original ID under `~/.config/omarchy/plugins` if the destination is free, rescan and enable it. Use the original installer for linked plugins and complex bundles.
 
-## How it works
+</details>
+
+<details>
+<summary><a name="how-it-works"></a><b>How it works</b></summary>
 
 The picker fetches [catalog.json](https://plugins.omarchy.org/catalog.json) on demand and caches a compact copy for six hours. A failed refresh can use the last good copy. Searches stay local. The grid fetches WebP thumbnails for visible cards and the next row from the same site, with up to four requests at once. It caches up to 160 previews and refreshes them after a day. The list puts installable entries first, then prioritizes reviewed revisions and GitHub stars. An exact name or ID takes priority when searching.
 
@@ -48,12 +71,20 @@ Every install and update requires a fresh marketplace response, even if the cach
 
 Changes reload Hyprland, check for configuration errors and reload shell settings and plugins. Open panels close. Desktop applications remain open. The worker checks readiness and plugin state after reload. Esc closes the picker without cancelling a change in progress. If activation fails after installation, check Plugins > Enable Plugin or remove the checkout.
 
-## Removal and tests
+</details>
+
+<details>
+<summary><a name="removal-and-tests"></a><b>Removal and tests</b></summary>
 
 Run `./install.sh --remove` from this checkout to disable the picker and remove its managed files. If registered, run `codex mcp remove omarchy-plugins`. For a marketplace checkout, then run `omarchy plugin remove io.github.parkerrdev.plugins` from outside the plugin directory. The cache, menu backups and optional Python environment remain on disk.
 
 Run `./check.sh` with uv, Node.js, ShellCheck and Omarchy. `./check.sh --desktop` also runs a read-only MCP test and a picker install against a disposable fixture in an isolated agent-ws desktop.
 
-## License and credits
+</details>
+
+<details>
+<summary><a name="license-and-credits"></a><b>License and credits</b></summary>
 
 [MIT](LICENSE). The demo installs [Binary Clock by Vegard Andersen](https://github.com/WarmTies/omarchy-binary-clock) on an isolated desktop using a custom Omarchy theme. The picker follows your own theme. Marketplace previews belong to their respective creators.
+
+</details>
