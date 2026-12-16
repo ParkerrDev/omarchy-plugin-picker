@@ -10,9 +10,9 @@ Browse, preview and install Omarchy plugins from the keyboard.
   </a>
 </p>
 
-[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugin-picker/master/assets/plugin-picker.mp4)
 
-[![Plugin Picker showing the Omarchy catalog and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+[![Plugin Picker showing the Omarchy catalog and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugin-picker/master/assets/plugin-picker.mp4)
 
 <details>
 <summary><b>Search and keyboard controls</b></summary>
@@ -35,7 +35,7 @@ Click the image or press **Tab** for details, the source repository and setup no
 On Omarchy 4.6, install from the marketplace or run
 
 ```sh
-omarchy plugin add https://github.com/ParkerrDev/omarchy-plugins.git --enable
+omarchy plugin add https://github.com/ParkerrDev/omarchy-plugin-picker.git --enable
 ```
 
 Click the puzzle piece in the bar. The picker uses Quickshell, Python 3.12 or newer, Git, curl and notify-send. It works without changes to your menu. For a keyboard shortcut or a bar without the button, use either command directly.
