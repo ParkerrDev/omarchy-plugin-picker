@@ -2,12 +2,7 @@
 
 Browse, preview and install Omarchy plugins from the keyboard.
 
-[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
-
-[![Plugin Picker for Omarchy with six marketplace cards, screenshots and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
-
-<details>
-<summary><b>Browse the marketplace</b></summary>
+[Browse the marketplace](https://plugins.omarchy.org/)
 
 <p align="center">
   <a href="https://plugins.omarchy.org/">
@@ -15,7 +10,9 @@ Browse, preview and install Omarchy plugins from the keyboard.
   </a>
 </p>
 
-</details>
+[Watch the 17-second demo](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
+
+[![Plugin Picker showing the Omarchy catalog and install buttons](preview.webp)](https://raw.githubusercontent.com/ParkerrDev/omarchy-plugins/master/assets/plugin-picker.mp4)
 
 <details>
 <summary><b>Search and keyboard controls</b></summary>
