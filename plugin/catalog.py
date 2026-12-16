@@ -127,6 +127,17 @@ def project(p):
     )
     tags = p.get("tags")
     thumbnail = clean(p.get("previewThumbnail"), 220)
+    detail = clean(p.get("previewImage"), 220)
+    compat = p.get("omarchyCompat")
+    compat = compat if isinstance(compat, dict) else {}
+    observed = p.get("upstreamObservedCommit")
+    checked = p.get("verificationCommit")
+    verified = bool(
+        isinstance(observed, str)
+        and SHA.fullmatch(observed)
+        and p.get("verificationStatus") == "verified"
+        and checked == observed
+    )
     return dict(
         id=key,
         name=clean(p.get("name")) or key,
@@ -136,9 +147,29 @@ def project(p):
         kind=clean(p.get("kind"), 48),
         version=clean(p.get("version"), 48),
         category=clean(p.get("category"), 56),
-        tags=[clean(t, 40) for t in tags[:20]] if isinstance(tags, list) else [],
+        tags=list(dict.fromkeys(filter(None, (clean(t, 40) for t in tags[:20]))))
+        if isinstance(tags, list)
+        else [],
+        artwork=detail if THUMB.fullmatch(detail) and ".." not in detail else "",
+        license=clean(p.get("license"), 64),
+        updated=clean(p.get("repositoryUpdatedAt"), 32)[:10],
+        compatibility=clean(compat.get("status"), 40),
+        issues=" ".join(clean(i, 48) for i in compat["issues"][:6])
+        if isinstance(compat.get("issues"), list)
+        else "",
+        problem=clean(p.get("upstreamCheckError"), 360),
+        changed=p.get("verificationCoverage") == "update-unverified",
+        checked=checked[:8]
+        if isinstance(checked, str) and SHA.fullmatch(checked)
+        else "",
+        observed=observed[:8]
+        if isinstance(observed, str) and SHA.fullmatch(observed)
+        else "",
+        reviewed=verified,
         preview=thumbnail if THUMB.fullmatch(thumbnail) else "",
-        status="available"
+        status="incompatible"
+        if p.get("upstreamCheckStatus") == "failed"
+        else "available"
         if ready
         else {
             "Built in": "builtin",
@@ -206,8 +237,20 @@ def cached_rows(data):
                     "category",
                     "author",
                     "revision",
+                    "artwork",
+                    "license",
+                    "updated",
+                    "compatibility",
+                    "problem",
+                    "issues",
+                    "checked",
+                    "observed",
                 )
             )
+            or not all(
+                type(row.get(k)) is bool for k in ("changed", "reviewed", "verified")
+            )
+            or type(row.get("stars")) is not int
             or not isinstance(row.get("tags"), list)
             or len(row["tags"]) > 20
             or not all(isinstance(t, str) and len(t) <= 40 for t in row["tags"])
@@ -217,7 +260,7 @@ def cached_rows(data):
 
 
 def load(refresh=False):
-    path = CACHE / "index-v1.json"
+    path = CACHE / "index-v2.json"
     try:
         if path.stat().st_size > LIMIT:
             raise ValueError("Oversize cache")
@@ -271,17 +314,20 @@ class Search:
             )
             self.index.append((dict(row, installed=state), words(row)))
 
-    def page(self, query="", mode="browse", offset=0, limit=40):
+    def page(self, query="", mode="browse", offset=0, limit=40, favorites=None):
         if not 0 <= offset <= MAX_ROWS or not 1 <= limit <= 100 or len(query) > 200:
             raise ValueError("Search is out of range")
         match = query.strip().casefold()
-        terms = match.replace("-", " ").replace("_", " ").split()
+        tag = match[4:].strip() if match.startswith("tag:") else ""
+        terms = [] if tag else match.replace("-", " ").replace("_", " ").split()
         hits = [
             r
             for r, hay in self.index
             if (
                 mode != "install" or (not r["installed"] and r["status"] == "available")
             )
+            and (favorites is None or r["id"] in favorites)
+            and (not tag or any(tag == value.casefold() for value in r["tags"]))
             and (not terms or all(word in hay for word in terms))
         ]
         if match:

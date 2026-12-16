@@ -29,10 +29,10 @@ import json,sys
 from pathlib import Path
 sys.path.insert(0,"plugin")
 import catalog
-rows=[dict(row,preview="") for row in catalog.load()[0][:50]]
+rows=[dict(row,preview="",artwork="") for row in catalog.load()[0][:50]]
 (Path(sys.argv[1])/"grid").write_text("\n".join(row["id"] for row in rows))
-fixture=dict(rows[0],id="example.fixture",name="<b>Fixture</b>",repo="https://github.com/example/fixture",revision=sys.argv[2],kind="Overlay",preview="")
-(Path(sys.argv[1])/".cache/omarchy-plugins/index-v1.json").write_text(json.dumps([fixture]+rows))
+fixture=dict(rows[0],id="example.fixture",name="<b>Fixture</b>",repo="https://github.com/example/fixture",revision=sys.argv[2],kind="Overlay",preview="",tags=["fixture"],description="Test description")
+(Path(sys.argv[1])/".cache/omarchy-plugins/index-v2.json").write_text(json.dumps([fixture]+rows))
 live = dict(fixture,sourceType="community",status="Available",installAvailable=True,
             repositoryLayout="root-plugin",upstreamCheckStatus="passed",
             upstreamObservedCommit=sys.argv[2],upstreamValidatedCommit=sys.argv[2])
@@ -40,7 +40,17 @@ live = dict(fixture,sourceType="community",status="Available",installAvailable=T
 PY
 cat > "$d/bin/curl" <<'CURL'
 #!/bin/bash
-[[ ${!#} == https://plugins.omarchy.org/catalog.json ]] || exit 1
+case ${!#} in
+  https://api.omarchyplugins.com/v1/stats)
+    echo '{"plugins":{"example.fixture":{"views":20,"hearts":3,"copies":5}}}'
+    exit 0 ;;
+  https://api.omarchyplugins.com/v1/events)
+    echo sent >> "$HOME/heart-events"
+    echo '{"recorded":true,"plugin":{"views":20,"hearts":4,"copies":5}}'
+    exit 0 ;;
+  https://plugins.omarchy.org/catalog.json) ;;
+  *) exit 1 ;;
+esac
 touch "$HOME/fetched"
 cat "$HOME/catalog.json"
 CURL
@@ -56,7 +66,7 @@ case "$1" in
 esac
 CLIENT
 on_desk() {
-  agent-ws run --desk "$desk" env "PATH=$d/bin:$PATH" HOME="$d" XDG_CACHE_HOME="$d/.cache" \
+  agent-ws run --desk "$desk" env "PATH=$d/bin:$PATH" HOME="$d" XDG_STATE_HOME="$d/.local/state" XDG_CACHE_HOME="$d/.cache" \
     OMARCHY_PATH="$d" PICKER_QML="file://$qml" GIT_CONFIG_COUNT=1 \
     "GIT_CONFIG_KEY_0=url.file://$d/fixture.insteadOf" "GIT_CONFIG_VALUE_0=https://github.com/example/fixture.git" \
     bash "$d/client" "$@"
@@ -92,6 +102,19 @@ agent-ws type "$desk" 'example.fixture'
 wait_for 'true|browse|1|example.fixture'
 agent-ws key "$desk" Tab
 wait_for 'example.fixture|example.fixture'
+wait_for '|3|false|'
+test ! -e "$d/heart-events"
+agent-ws key "$desk" ctrl+h
+wait_for '|4|true|'
+agent-ws key "$desk" ctrl+h Escape
+wait_for 'true|browse|1|example.fixture|||'
+agent-ws key "$desk" Escape
+wait_for 'true|browse|51|'
+agent-ws key "$desk" ctrl+h
+wait_for 'true|browse|1|example.fixture'
+agent-ws key "$desk" Tab
+wait_for '|4|true|'
+test "$(wc -l < "$d/heart-events")" -eq 1
 agent-ws key "$desk" Escape
 wait_for 'true|browse|1|example.fixture|||'
 agent-ws key "$desk" Escape
@@ -108,4 +131,4 @@ grep -Fq 'example.fixture' "$d/step"
 test -f "$d/fetched"
 test -f "$d/.config/omarchy/plugins/example.fixture/manifest.json"
 if grep -E 'ReferenceError|TypeError|Binding loop|Unable to assign|is not a function' "$d/log"; then exit 1; fi
-echo "Passed grid navigation, search, details, install, enable and reload on a nested desk."
+echo "Passed grid navigation, search, details, hearts, install, enable and reload on a nested desk."

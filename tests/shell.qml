@@ -51,7 +51,7 @@ ShellRoot {
     function step(): string {
       const p = host.picker
       if (!p) return "closed|" + host.reloads + "|" + JSON.stringify(host.config)
-      return [p.ready,p.mode,p.total,p.current?.id,p.detail?.id,p.error,p.stage,p.picture].join("|")
+      return [p.ready,p.mode,p.total,p.current?.id,p.detail?.id,p.error,p.stage,p.picture,p.heartCount,p.detail?.hearted,p.favorites].join("|")
     }
   }
 }

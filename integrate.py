@@ -16,7 +16,9 @@ CONFIG = HOME / ".config/omarchy"
 ID = "io.github.parkerrdev.plugins"
 PLUGIN = CONFIG / "plugins" / ID
 RUNTIME = Path(os.getenv("XDG_DATA_HOME") or HOME / ".local/share") / "omarchy-plugins"
-SKILLS = Path(os.getenv("CODEX_HOME") or HOME / ".codex") / "skills/omarchy-plugins"
+SKILLS = (
+    Path(os.getenv("CODEX_HOME") or HOME / ".codex") / "skills"
+).resolve() / "omarchy-plugins"
 BEGIN = "  // omarchy-plugins begin "
 END = "  // omarchy-plugins end\n"
 
@@ -93,21 +95,35 @@ def write(path, data):
 
 
 def shell(*args):
-    return subprocess.check_output(["omarchy-shell", "shell", *args], text=True).strip()
+    return subprocess.check_output(
+        ["omarchy-shell", "shell", *args], text=True, timeout=5
+    ).strip()
 
 
 def enable():
-    shell("rescanPlugins")
-    for _ in range(30):
-        rows = {p["id"]: p for p in json.loads(shell("listPlugins"))}
-        if ID in rows:
-            if rows[ID]["kinds"] != ["overlay"]:
-                raise ValueError("Plugin ID collision")
-            if rows[ID]["enabled"]:
-                return
-            subprocess.run(["omarchy", "plugin", "enable", ID], check=True)
-        time.sleep(0.12)
-    raise ValueError("Picker did not enable.")
+    # Updating a loaded overlay briefly takes the IPC endpoint offline.
+    deadline = time.monotonic() + 15
+    rescanned = False
+    while time.monotonic() < deadline:
+        try:
+            if not rescanned:
+                shell("rescanPlugins")
+                rescanned = True
+            rows = {p["id"]: p for p in json.loads(shell("listPlugins"))}
+            if ID in rows:
+                kinds = set(rows[ID]["kinds"])
+                if kinds == {"overlay", "bar-widget"}:
+                    if rows[ID]["enabled"]:
+                        return
+                    subprocess.run(
+                        ["omarchy", "plugin", "enable", ID], check=True, timeout=8
+                    )
+                elif kinds != {"overlay"}:
+                    raise ValueError("Plugin ID collision")
+        except (subprocess.SubprocessError, json.JSONDecodeError):
+            rescanned = False
+        time.sleep(0.15)
+    raise ValueError("Picker did not enable. Check the Omarchy shell and retry.")
 
 
 def install(remove=False, agents=False):

@@ -4,8 +4,8 @@
   "name": "Plugin Picker",
   "license": "MIT",
   "author": "ParkerrDev",
-  "version": "1.0.1",
-  "description": "Browse and install Omarchy plugins from the bar. Right-click to see available installs.",
+  "version": "1.1.0",
+  "description": "Preview plugins, heart favorites and check setup and compatibility from the bar. Right-click for one-click installs.",
   "kinds": [
     "overlay",
     "bar-widget"
@@ -16,7 +16,7 @@
   },
   "barWidget": {
     "displayName": "Plugin Picker",
-    "description": "Browse and install Omarchy plugins from the bar. Right-click to see available installs.",
+    "description": "Preview plugins, heart favorites and check setup and compatibility from the bar. Right-click for one-click installs.",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "right"

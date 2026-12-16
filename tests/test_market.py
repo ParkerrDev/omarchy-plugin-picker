@@ -50,6 +50,65 @@ class Market(unittest.TestCase):
         self.assertEqual(search.page(mode="install")["total"], 0)
         self.assertEqual(catalog.Search([first], {}).page(mode="install")["total"], 1)
 
+    def test_detail_metadata_and_tag_filter(self):
+        first = catalog.project(
+            item(
+                name="Simple",
+                tags=["bar", "bar", "", None],
+                license="MIT",
+                repositoryUpdatedAt="2026-12-14T00:00:00Z",
+                previewImage="assets/img/plugins/demo-detail.webp",
+                verificationCoverage="update-unverified",
+                verificationCommit="a" * 40,
+                omarchyCompat={
+                    "status": "needs-fixes",
+                    "issues": ["qt612-unqualified-color"],
+                },
+            )
+        )
+        manual = catalog.project(
+            item(
+                id="two",
+                name="Bar clock",
+                tags=["date"],
+                status="Manual setup",
+                installNote="Follow the guide",
+                verificationStatus="verified",
+                verificationCommit="e" * 40,
+            )
+        )
+        self.assertEqual(first["tags"], ["bar"])
+        self.assertEqual(first["updated"], "2026-12-14")
+        self.assertTrue(first["changed"])
+        self.assertFalse(first["reviewed"])
+        self.assertEqual(first["issues"], "qt612-unqualified-color")
+        self.assertEqual(first["artwork"], "assets/img/plugins/demo-detail.webp")
+        self.assertEqual(manual["status"], "manual")
+        self.assertEqual(manual["note"], "Follow the guide")
+        self.assertTrue(manual["reviewed"])
+        self.assertFalse(manual["verified"])
+        search = catalog.Search([first, manual], {})
+        self.assertEqual(search.page("tag:BAR")["total"], 1)
+        self.assertEqual(search.page(favorites={"two"})["rows"][0]["id"], "two")
+        self.assertEqual(search.page(favorites={"two"}, mode="install")["total"], 0)
+        self.assertEqual(search.page(favorites=set())["total"], 0)
+
+    def test_unsafe_or_malformed_detail_data(self):
+        row = catalog.project(
+            item(
+                license=7,
+                previewImage="https://unknown.invalid/file.webp",
+                omarchyCompat={"issues": False},
+                upstreamCheckStatus="failed",
+                tags=["ok"] * 40,
+            )
+        )
+        self.assertEqual(row["status"], "incompatible")
+        self.assertEqual(row["artwork"], "")
+        self.assertEqual(row["license"], "")
+        self.assertEqual(row["issues"], "")
+        self.assertEqual(row["tags"], ["ok"])
+
     def test_data_boundaries(self):
         for key in (
             "..",
@@ -129,6 +188,27 @@ class Market(unittest.TestCase):
         with self.assertRaises(ValueError):
             integrate.merge('{"plugins":{}}')
 
+    def test_upgrade_waits_for_shell_and_new_manifest(self):
+        prior = dict(id=integrate.ID, kinds=["overlay"], enabled=True)
+        current = dict(prior, kinds=["overlay", "bar-widget"])
+        replies = [
+            "",
+            subprocess.CalledProcessError(1, "omarchy-shell"),
+            "",
+            json.dumps([prior]),
+            json.dumps([dict(current, enabled=False)]),
+            json.dumps([current]),
+        ]
+        with (
+            patch.object(integrate, "shell", side_effect=replies),
+            patch.object(integrate.time, "sleep"),
+            patch.object(integrate.subprocess, "run") as run,
+        ):
+            integrate.enable()
+            run.assert_called_once_with(
+                ["omarchy", "plugin", "enable", integrate.ID], check=True, timeout=8
+            )
+
     def test_install_remove(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -182,7 +262,10 @@ class Changes(unittest.TestCase):
         self.git("init", "-q", "-b", "master")
         self.manifest = json.loads((ROOT / "manifest.json").read_text())
         self.manifest.update(
-            id=KEY, kinds=["overlay"], entryPoints={"overlay": "Demo.qml"}
+            id=KEY,
+            version="1.0.0",
+            kinds=["overlay"],
+            entryPoints={"overlay": "Demo.qml"},
         )
         (self.repo / "Demo.qml").write_text("import QtQuick\nItem {}\n")
         self.commit()
@@ -299,7 +382,7 @@ class Changes(unittest.TestCase):
                     patch.object(catalog, "download") as download,
                     patch.object(manage, "deploy") as deploy,
                 ):
-                    cached = catalog.CACHE / "index-v1.json"
+                    cached = catalog.CACHE / "index-v2.json"
                     catalog.save(cached, json.dumps([self.row]).encode())
                     preview = manage.plan(action, KEY)
                     download.assert_not_called()

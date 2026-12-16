@@ -9,9 +9,11 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
+  readonly property var barHost: bar
+
   function launch(mouseButton) {
     const payload = JSON.stringify({mode: mouseButton === Qt.RightButton ? "install" : "browse"})
-    if (bar?.shell && typeof bar.shell.toggle === "function" && bar.shell.toggle(moduleName, payload)) return
+    if (barHost?.shell && typeof barHost.shell.toggle === "function" && barHost.shell.toggle(moduleName, payload)) return
     Quickshell.execDetached(["omarchy-shell", "shell", "toggle", moduleName, payload])
   }
 

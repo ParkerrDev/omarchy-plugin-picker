@@ -1,6 +1,6 @@
 # Plugin Picker
 
-Browse, preview and install Omarchy plugins from the keyboard.
+Browse, heart and install Omarchy plugins from the bar or keyboard.
 
 [Browse the marketplace](https://plugins.omarchy.org/)
 
@@ -23,7 +23,17 @@ Click the puzzle piece in your bar to browse. Right-click it to see plugins you 
 
 Use the four arrow keys to move between cards and **Page Up** or **Page Down** to scroll. Each card shows the publisher and the plugin’s own preview. Entries without artwork get a monogram.
 
-Click the image or press **Tab** for details, the source repository and setup notes. **Esc** returns to results, clears a search or closes the picker. **Ctrl+R** refreshes the catalog.
+Click a card or press **Tab** to expand it. See the full preview, description, author, tags, license and installation method. The detail view distinguishes one-click installs from manual setup and shows compatibility issues or changes since verification. Click a tag to filter by it, or type `tag:bar` in search.
+
+| While reading details | Action |
+| --- | --- |
+| Left or right arrow | Read the previous or next plugin |
+| Up or down arrow, Page Up or Page Down | Scroll long descriptions and notices |
+| Click the heart or press Ctrl+H | Send an anonymous heart to the marketplace |
+| Click the repository or press Ctrl+C | Copy the source link |
+| Esc or Tab | Return to the grid |
+
+Choose **Hearted** or press **Ctrl+H** in the grid to filter your results. A heart is a one-time public reaction. The picker remembers it on this machine. **Esc** clears a search, leaves the filter or closes the picker. **Ctrl+R** refreshes the catalog.
 
 **Click Install or press Enter to install and enable the selection.** A bar replaces your current bar. Plugins run as your user, with access to your files and desktop. Only choose publishers you trust. The verification label reflects the marketplace’s review of that revision. It cannot guarantee safety.
 
@@ -75,6 +85,8 @@ Other MCP clients can use the same command after the separator. Start a new agen
 <summary><a name="how-it-works"></a><b>How it works</b></summary>
 
 The picker fetches [catalog.json](https://plugins.omarchy.org/catalog.json) on demand and caches a compact copy for six hours. A failed refresh can use the last good copy. Searches stay local. The grid fetches WebP thumbnails for visible cards and the next row from the same site, with up to four requests at once. It caches up to 160 previews and refreshes them after a day. The list puts installable entries first, then prioritizes reviewed revisions and GitHub stars. An exact name or ID takes priority when searching.
+
+Opening details reads anonymous [marketplace totals](https://github.com/omacom/omarchy-plugin-marketplace/blob/main/worker/README.md#api), cached for five minutes. The picker sends only deliberate heart reactions, with the plugin ID and reaction type. Searches, views and clipboard actions stay local. Receipts are in `$XDG_STATE_HOME/omarchy-plugins/hearts.json` (normally under `~/.local/state`). They are separate from browser storage. A repeated reaction from the same network may already be counted.
 
 Every install and update requires a fresh marketplace response, even if the cached listing is only seconds old. If a refresh fails or the plugin is withdrawn or disabled, the change stops before download. The picker checks eligibility, stages a GitHub checkout, compares HEAD with the marketplace’s validated revision, checks the manifest ID and runs Omarchy validation before activation. Manual setup, unavailable and incompatible projects stay in Browse. The picker never executes the catalog’s command strings or runs project setup scripts. A revision mismatch calls for a refresh. Updates require a clean checkout with the matching origin and fast-forward history.
 

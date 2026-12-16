@@ -8,6 +8,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import catalog
+import hearts
 import manage
 
 output_lock = threading.Lock()
@@ -45,13 +46,39 @@ def thumbnail(path):
     send(preview=path, url=catalog.preview(path))
 
 
+def engagement(key, react):
+    try:
+        numbers = hearts.record(key) if react else hearts.stats(key)
+        send(engagement=key, reaction=react, numbers=numbers, ok=True)
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
+        send(engagement=key, reaction=react, numbers={}, ok=False)
+
+
 def serve():
     index = None
     pool = ThreadPoolExecutor(max_workers=4)
     pending = {}
+    reactions = ThreadPoolExecutor(max_workers=1)
+    reaction = None
+    metrics = None
+    offered = set()
     for line in sys.stdin:
         try:
             req = json.loads(line)
+            if "heart" in req or "stats" in req:
+                key = req.get("heart") or req.get("stats")
+                if key not in offered or not hearts.valid(key):
+                    continue
+                if "heart" in req:
+                    if not reaction or reaction.done():
+                        reaction = reactions.submit(engagement, key, True)
+                    else:
+                        send(engagement=key, reaction=True, numbers={}, ok=False)
+                else:
+                    if metrics:
+                        metrics.cancel()
+                    metrics = pool.submit(engagement, key, False)
+                continue
             if "images" in req:
                 # Only keep work queued for the current viewport. In-flight
                 # results are keyed by marketplace path, independent of search.
@@ -85,9 +112,25 @@ def serve():
             if not index or req.get("refresh"):
                 rows, stale = catalog.load(req.get("refresh", False))
                 index = catalog.Search(rows, manage.inventory())
-            page = index.page(req["query"], req["mode"], req["offset"])
+            saved = hearts.saved()
+            page = index.page(
+                req["query"],
+                req["mode"],
+                req["offset"],
+                favorites=saved if req.get("favorites") else None,
+            )
+            if not req["offset"]:
+                offered.clear()
+            offered.update(
+                row["id"] for row in page["rows"] if row["status"] != "builtin"
+            )
             page["rows"] = [
-                dict(row, art=catalog.preview(row["preview"], cached_only=True))
+                dict(
+                    row,
+                    art=catalog.preview(row["preview"], cached_only=True),
+                    hearted=row["id"] in saved,
+                    knownHearts=saved.get(row["id"], -1),
+                )
                 for row in page["rows"]
             ]
             send(serial=req["serial"], stale=stale, **page)
@@ -95,6 +138,7 @@ def serve():
             send(error=catalog.clean(str(error), 300))
 
     pool.shutdown(wait=False, cancel_futures=True)
+    reactions.shutdown(wait=False, cancel_futures=True)
 
 
 if __name__ == "__main__":
